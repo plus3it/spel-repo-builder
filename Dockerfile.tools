@@ -1,6 +1,6 @@
-FROM almalinux:8@sha256:302c22dbd67f69ab14a432100acc81cbfe73f8bf8fee66ac62b563aa81709ca1
+FROM almalinux:8@sha256:768bedc30fe0a536adb0a65d2eddb7caad364e514fbddd0ae9e026975f590342
 
-FROM almalinux:9@sha256:6308a739192c0d3d4cf69fd7b226441ceb876ed5321264accfe852be7f71670f
+FROM almalinux:9@sha256:02df05719ef287ebd0df0a1eedb9172a00bd70703aed7b25660e426b8e0d6047
 
 FROM hairyhenderson/gomplate:v5.3.1
 

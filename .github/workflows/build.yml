@@ -75,6 +75,7 @@ jobs:
         run: |
           mkdir -p ./${{ env.REPO_PATH }}
           aws s3 sync --no-sign-request --exact-timestamps --endpoint-url ${{ env.REPO_ENDPOINT }} s3://${{ env.REPO_BUCKET }}/${{ env.REPO_PREFIX }}/el${{ matrix.el_version }} ./${{ env.REPO_PATH }}
+          find ./${{ env.REPO_PATH }} -path '*/packages/*' -name '*.rpm' -printf '%f\n' | sort > "$RUNNER_TEMP/rpms-before.txt"
 
       - name: Get pinned versions
         run: |
@@ -115,6 +116,33 @@ jobs:
             --name ${{ env.DOCKER_NAME }} \
             ${{ env.DOCKER_NAME }}
           docker cp ${{ env.DOCKER_NAME }}:/spel-packages/builder/repo/. ./${{ env.REPO_PATH }}/
+
+      - name: Collect package changes
+        run: |
+          cd "$RUNNER_TEMP"
+          find "$GITHUB_WORKSPACE/${{ env.REPO_PATH }}" -path '*/packages/*' -name '*.rpm' -printf '%f\n' | sort > rpms-after.txt
+          comm -13 rpms-before.txt rpms-after.txt > rpms-added.txt
+          sed -E 's/-[^-]+-[^-]+$//' rpms-before.txt | sort -u > names-before.txt
+          {
+            echo "### EL${{ matrix.el_version }}"
+            echo
+            if [ ! -s rpms-added.txt ]; then echo "No package changes."; fi
+            while read -r RPM; do
+              if grep -qxF "$(sed -E 's/-[^-]+-[^-]+$//' <<< "$RPM")" names-before.txt; then
+                echo "- \`$RPM\`"
+              else
+                echo "- \`$RPM\` (new package)"
+              fi
+            done < rpms-added.txt
+          } > package-changes-el${{ matrix.el_version }}.md
+          cat package-changes-el${{ matrix.el_version }}.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Store package changes as artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: package-changes-el${{ matrix.el_version }}
+          path: ${{ runner.temp }}/package-changes-el${{ matrix.el_version }}.md
+          retention-days: 3
 
       - name: Import GPG key
         if: github.event_name != 'pull_request'
@@ -193,3 +221,33 @@ jobs:
           aws s3 cp ./${{ env.REPO_PATH }}/packages/noarch/spel-release-${{ matrix.el_version}}-${{ env.SPEL_RELEASE_RELEASE }}.noarch.rpm s3://${{ env.REPO_BUCKET }}/${{ env.REPO_PREFIX }}/spel-release-latest-${{ matrix.el_version }}.noarch.rpm
           aws s3 cp "$SPEL_DOD_CERTS" s3://${{ env.REPO_BUCKET }}/${{ env.REPO_PREFIX }}/spel-dod-certs-latest-${{ matrix.el_version }}.noarch.rpm
           aws s3 cp "$SPEL_WCF_CERTS" s3://${{ env.REPO_BUCKET }}/${{ env.REPO_PREFIX }}/spel-wcf-certs-latest-${{ matrix.el_version }}.noarch.rpm
+
+  ReleaseNotes:
+    name: release-notes
+    needs: BuildRepo
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Retrieve package changes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: package-changes-el*
+          merge-multiple: true
+
+      - name: Append package changes to release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+          {
+            echo
+            echo "## Package changes"
+            echo
+            cat package-changes-el8.md
+            echo
+            cat package-changes-el9.md
+          } >> notes.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md

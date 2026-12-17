@@ -34,8 +34,8 @@ install -pm 644 %{SOURCE1} .
 rm -rf $RPM_BUILD_ROOT
 
 # GPG Key
- install -Dpm 644 %{SOURCE0} \
-   $RPM_BUILD_ROOT%{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-SPEL
+install -Dpm 644 %{SOURCE0} \
+  $RPM_BUILD_ROOT%{_sysconfdir}/pki/rpm-gpg/RPM-GPG-KEY-SPEL
 
 # yum
 install -dm 755 $RPM_BUILD_ROOT%{_sysconfdir}/yum.repos.d

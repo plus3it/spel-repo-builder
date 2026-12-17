@@ -12,27 +12,22 @@ on:
       - Dockerfile.amzn2023
 
 jobs:
-  release:
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      release-version: ${{ steps.version.outputs.release-version }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 0
-      - run: git fetch --tags --force origin # WA: https://github.com/actions/checkout/issues/882
-      - name: Test release condition
-        id: release
-        run: |
-          RELEASE=false
-          if make release/test 2> /dev/null; then RELEASE=true; fi
-          echo "condition=${RELEASE}" >> "$GITHUB_OUTPUT"
-          echo "version=$(make release/version)" >> "$GITHUB_OUTPUT"
-      - name: Create release
-        if: steps.release.outputs.condition == 'true'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
-        with:
-          name: ${{ steps.release.outputs.version }}
-          tag_name:  ${{ steps.release.outputs.version }}
-          generate_release_notes: true
-          target_commitish: ${{ env.GITHUB_REF }}
-          token: ${{ secrets.GH_RELEASES_TOKEN }}
+      - name: Get release version
+        id: version
+        run: echo "release-version=$(make release/version)" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: version
+    uses: plus3it/actions-workflows/.github/workflows/release.yml@8843b0ea620fa522f6accfdf37bb9dc488a77ed5
+    with:
+      mockstacktest-enable: false
+      release-version: ${{ needs.version.outputs.release-version }}
+    secrets:
+      release-token: ${{ secrets.GH_RELEASES_TOKEN }}

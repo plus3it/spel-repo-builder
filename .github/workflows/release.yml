@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
-      - run: git fetch --tags --force origin # WA: https://github.com/actions/checkout/issues/882
+      - run: git fetch --tags --force origin  # WA: https://github.com/actions/checkout/issues/882
       - name: Test release condition
         id: release
         run: |
@@ -32,7 +32,7 @@ jobs:
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60
         with:
           name: ${{ steps.release.outputs.version }}
-          tag_name:  ${{ steps.release.outputs.version }}
+          tag_name: ${{ steps.release.outputs.version }}
           generate_release_notes: true
           target_commitish: ${{ env.GITHUB_REF }}
           token: ${{ secrets.GH_RELEASES_TOKEN }}

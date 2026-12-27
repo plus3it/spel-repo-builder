@@ -2,8 +2,8 @@ FROM almalinux:8@sha256:768bedc30fe0a536adb0a65d2eddb7caad364e514fbddd0ae9e02697
 
 FROM almalinux:9@sha256:02df05719ef287ebd0df0a1eedb9172a00bd70703aed7b25660e426b8e0d6047
 
-FROM hairyhenderson/gomplate:v5.3.1
+FROM hairyhenderson/gomplate:v5.3.3
 
-FROM golang:1.27.4
+FROM golang:1.27.5
 
-FROM plus3it/tardigrade-ci:0.34.0
+FROM plus3it/tardigrade-ci:0.35.0
